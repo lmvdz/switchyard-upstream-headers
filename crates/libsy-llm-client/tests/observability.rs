@@ -637,6 +637,7 @@ async fn affinity_warns_once_when_request_has_no_usable_identity() -> switchyard
         },
         raw_request: None,
         metadata: None,
+    upstream_headers: http::HeaderMap::new(),
     };
 
     for _ in 0..2 {

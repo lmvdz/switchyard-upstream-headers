@@ -17,6 +17,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use futures::future::BoxFuture;
+use http::HeaderMap;
 use switchyard_protocol::{LlmClientError, LlmResponse, ModelId, Request, Response, text_response};
 
 use crate::core::algorithm::{Algorithm, CallModel};

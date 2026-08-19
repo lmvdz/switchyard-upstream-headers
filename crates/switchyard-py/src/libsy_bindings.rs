@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 use http::header::{HeaderName, HeaderValue};
+use http::HeaderMap;
 use pyo3::exceptions::{PyBaseException, PyStopAsyncIteration, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use serde_json::Value;
@@ -390,6 +391,7 @@ impl PyModelCall {
         call.respond(Ok(Response {
             llm_response: LlmResponse::Agg(aggregate),
             metadata,
+            upstream_headers: HeaderMap::new(),
         }))
         .map_err(py_libsy_error)
     }

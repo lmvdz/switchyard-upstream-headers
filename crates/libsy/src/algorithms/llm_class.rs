@@ -556,6 +556,7 @@ impl Classifier<State> for EscalationClassifier {
                 LlmResponse::Agg(agg)
             },
             metadata: efficient_response.metadata,
+        upstream_headers: http::HeaderMap::new(),
         };
 
         let (classification, _) = self
@@ -1437,6 +1438,7 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
+        upstream_headers: http::HeaderMap::new(),
         };
         Ok(judge
             .build_request(&State::default(), &request)
@@ -1607,6 +1609,7 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
+        upstream_headers: http::HeaderMap::new(),
         };
         let judge_request = judge.build_request(&State::default(), &request);
 

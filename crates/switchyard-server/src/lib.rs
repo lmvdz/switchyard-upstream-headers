@@ -59,6 +59,15 @@ pub const DEFAULT_GRACEFUL_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(30);
 pub const DEFAULT_MAX_REQUEST_BODY_BYTES: usize = 32 * 1024 * 1024;
 
 const HEADER_SELECTED_MODEL: &str = "x-model-router-selected-model";
+const RESERVED_UPSTREAM_HEADERS: &[&str] = &[
+    "content-type",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "date",
+    "server",
+    "x-request-id",
+];
 const MAX_ROUTING_HEADER_VALUE_LEN: usize = 512;
 const STARTUP_BANNER_ART: &str = include_str!("../assets/startup_banner.txt");
 
@@ -770,7 +779,7 @@ async fn handle_llm_request(
     // The response carries the candidate that actually served it. Fall back to the routing
     // selection for algorithms that return a response without an offloaded model call.
     let served_model = response.served_model().cloned().or(Some(selected_model));
-    let response = if let Some(served_model) = served_model.as_ref() {
+    let mut response = if let Some(served_model) = served_model.as_ref() {
         let cache_eligible = cache_probe
             .as_ref()
             .map(|probe| state.stats.prefix_eligibility(served_model, probe))
@@ -787,6 +796,7 @@ async fn handle_llm_request(
         response
     };
 
+    let upstream_headers = std::mem::take(&mut response.upstream_headers);
     let response_model = served_model.as_ref().map(ToString::to_string);
     let mut response = match into_http_response(response, wire_format, response_model) {
         Ok(response) => response,
@@ -794,6 +804,14 @@ async fn handle_llm_request(
     };
     if let Some(served_model) = served_model.as_ref() {
         attach_routing_headers(&mut response, served_model.as_str());
+    }
+    let response_headers = response.headers_mut();
+    for (name, value) in upstream_headers.iter() {
+        let name_str = name.as_str();
+        if name_str.starts_with("x-switchyard-") || RESERVED_UPSTREAM_HEADERS.contains(&name_str) {
+            continue;
+        }
+        response_headers.insert(name.clone(), value.clone());
     }
     response
 }

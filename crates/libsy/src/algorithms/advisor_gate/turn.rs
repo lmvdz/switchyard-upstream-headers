@@ -40,6 +40,7 @@ impl GatedTurn {
         Response {
             llm_response,
             metadata: self.metadata,
+            upstream_headers: http::HeaderMap::new(),
         }
     }
 }

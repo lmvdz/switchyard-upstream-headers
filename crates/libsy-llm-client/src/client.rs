@@ -324,6 +324,7 @@ impl TranslatingLlmClient {
                 metrics::record_upstream_attempt(Some(status.as_u16()));
                 return Ok(EncodedResponse::Streaming(response));
             }
+            let upstream_headers = response.headers().clone();
             let body = match response.bytes().await {
                 Ok(body) => body,
                 Err(error) => {
@@ -339,6 +340,7 @@ impl TranslatingLlmClient {
             return Ok(EncodedResponse::Buffered {
                 status: status.as_u16(),
                 body: body.to_vec(),
+                upstream_headers,
             });
         }
 
@@ -425,10 +427,11 @@ impl TranslatingLlmClient {
             )
             .await?;
 
-        let llm_response = match http_response {
+        let (llm_response, resp_metadata, upstream_headers) = match http_response {
             EncodedResponse::Streaming(http_response) => {
                 // Adapt the reqwest body stream to plain bytes; the SSE-decode itself is
                 // transport-agnostic and lives in `switchyard-translation`.
+                let upstream_headers = http_response.headers().clone();
                 let bytes = http_response.bytes_stream().map(|chunk| {
                     chunk.map(|bytes| bytes.to_vec()).map_err(|error| {
                         if error.is_timeout() {
@@ -443,21 +446,22 @@ impl TranslatingLlmClient {
                     })
                 });
                 let chunks = decode_stream(bytes, wire_format)?;
-                LlmResponse::Stream(chunks)
+                (LlmResponse::Stream(chunks), None, upstream_headers)
             }
-            EncodedResponse::Buffered { body, .. } => {
+            EncodedResponse::Buffered { body, upstream_headers, .. } => {
                 let body = serde_json::from_slice::<Value>(&body).map_err(|error| {
                     LlmClientError::ResponseTranslation(format!("invalid upstream JSON: {error}"))
                 })?;
                 let agg = decode_aggregated_response(&body, wire_format)
                     .map_err(|error| LlmClientError::ResponseTranslation(error.to_string()))?;
-                LlmResponse::Agg(agg)
+                (LlmResponse::Agg(agg), None, upstream_headers.clone())
             }
         };
 
         Ok(Response {
             llm_response,
-            metadata,
+            metadata: resp_metadata,
+            upstream_headers,
         })
     }
 
@@ -549,7 +553,7 @@ impl UpstreamEndpoint {
 }
 
 enum EncodedResponse {
-    Buffered { status: u16, body: Vec<u8> },
+    Buffered { status: u16, body: Vec<u8>, upstream_headers: HeaderMap },
     Streaming(reqwest::Response),
 }
 

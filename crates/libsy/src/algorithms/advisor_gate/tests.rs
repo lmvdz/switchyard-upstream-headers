@@ -752,6 +752,7 @@ async fn pattern_trigger_matches_on_tool_call_turns() {
             ..AggLlmResponse::default()
         }),
         metadata: None,
+    upstream_headers: HeaderMap::new(),
     };
     let serve = script.serve("APPROVE", {
         let turn = parking_lot::Mutex::new(Some(turn));

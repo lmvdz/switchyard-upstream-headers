@@ -42,6 +42,7 @@ impl Algorithm for Noop {
         let response = Response {
             llm_response,
             metadata: request.metadata.clone(),
+        upstream_headers: http::HeaderMap::new(),
         };
         Ok(RoutingOutcome::answered(model_id, request, response))
     }
@@ -65,6 +66,7 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
+        upstream_headers: http::HeaderMap::new(),
         };
 
         // `Noop` synthesizes its own response and never offloads a call, so `echo` is

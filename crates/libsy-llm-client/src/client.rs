@@ -427,7 +427,7 @@ impl TranslatingLlmClient {
             )
             .await?;
 
-        let (llm_response, resp_metadata, upstream_headers) = match http_response {
+        let (llm_response, upstream_headers) = match http_response {
             EncodedResponse::Streaming(http_response) => {
                 // Adapt the reqwest body stream to plain bytes; the SSE-decode itself is
                 // transport-agnostic and lives in `switchyard-translation`.
@@ -446,7 +446,7 @@ impl TranslatingLlmClient {
                     })
                 });
                 let chunks = decode_stream(bytes, wire_format)?;
-                (LlmResponse::Stream(chunks), None, upstream_headers)
+                (LlmResponse::Stream(chunks), upstream_headers)
             }
             EncodedResponse::Buffered { body, upstream_headers, .. } => {
                 let body = serde_json::from_slice::<Value>(&body).map_err(|error| {
@@ -454,13 +454,13 @@ impl TranslatingLlmClient {
                 })?;
                 let agg = decode_aggregated_response(&body, wire_format)
                     .map_err(|error| LlmClientError::ResponseTranslation(error.to_string()))?;
-                (LlmResponse::Agg(agg), None, upstream_headers.clone())
+                (LlmResponse::Agg(agg), upstream_headers)
             }
         };
 
         Ok(Response {
             llm_response,
-            metadata: resp_metadata,
+            metadata,
             upstream_headers,
         })
     }

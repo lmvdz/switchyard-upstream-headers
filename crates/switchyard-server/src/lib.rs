@@ -66,7 +66,6 @@ const RESERVED_UPSTREAM_HEADERS: &[&str] = &[
     "connection",
     "date",
     "server",
-    "x-request-id",
 ];
 const MAX_ROUTING_HEADER_VALUE_LEN: usize = 512;
 const STARTUP_BANNER_ART: &str = include_str!("../assets/startup_banner.txt");
@@ -802,9 +801,8 @@ async fn handle_llm_request(
         Ok(response) => response,
         Err(error) => return server_error(error.to_string()),
     };
-    if let Some(served_model) = served_model.as_ref() {
-        attach_routing_headers(&mut response, served_model.as_str());
-    }
+    // Forward upstream headers before Switchyard writes its own so any header
+    // this server emits always overrides an upstream echo of the same name.
     let response_headers = response.headers_mut();
     for (name, value) in upstream_headers.iter() {
         let name_str = name.as_str();
@@ -812,6 +810,9 @@ async fn handle_llm_request(
             continue;
         }
         response_headers.insert(name.clone(), value.clone());
+    }
+    if let Some(served_model) = served_model.as_ref() {
+        attach_routing_headers(&mut response, served_model.as_str());
     }
     response
 }

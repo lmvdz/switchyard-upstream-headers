@@ -17,7 +17,6 @@ use std::future::Future;
 use std::sync::Arc;
 
 use futures::future::BoxFuture;
-use http::HeaderMap;
 use switchyard_protocol::{LlmClientError, LlmResponse, ModelId, Request, Response, text_response};
 
 use crate::core::algorithm::{Algorithm, CallModel};
@@ -88,5 +87,6 @@ pub(crate) fn reply(completion: impl Into<String>) -> Response {
     Response {
         llm_response: LlmResponse::Agg(text_response(None, completion.into())),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }

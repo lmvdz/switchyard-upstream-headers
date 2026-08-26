@@ -77,6 +77,7 @@ fn tool_call_turn() -> Response {
             ..AggLlmResponse::default()
         }),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }
 
@@ -93,6 +94,7 @@ fn tool_use_stop_turn() -> Response {
             ..AggLlmResponse::default()
         }),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }
 
@@ -111,6 +113,7 @@ fn reasoning_only_turn() -> Response {
             ..AggLlmResponse::default()
         }),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }
 
@@ -125,6 +128,7 @@ fn empty_turn() -> Response {
             ..AggLlmResponse::default()
         }),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }
 
@@ -134,6 +138,7 @@ fn streamed(events: Vec<LlmResponseStreamEvent>) -> Response {
             events.into_iter().map(Ok),
         ))),
         metadata: None,
+        upstream_headers: http::HeaderMap::new(),
     }
 }
 
@@ -752,7 +757,7 @@ async fn pattern_trigger_matches_on_tool_call_turns() {
             ..AggLlmResponse::default()
         }),
         metadata: None,
-    upstream_headers: HeaderMap::new(),
+        upstream_headers: http::HeaderMap::new(),
     };
     let serve = script.serve("APPROVE", {
         let turn = parking_lot::Mutex::new(Some(turn));

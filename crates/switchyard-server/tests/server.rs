@@ -132,6 +132,28 @@ async fn upstream_chat(
         )
             .into_response();
     }
+    if prompt == "upstream-headers" {
+        return (
+            [
+                ("x-upstream-trace", "trace-123"),
+                ("x-request-id", "req-42"),
+                ("x-model-router-selected-model", "model/upstream-echo"),
+                ("x-switchyard-session-id", "spoofed-by-upstream"),
+            ],
+            Json(json!({
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "model": model,
+                "choices": [{
+                    "index": 0,
+                    "message": {"role": "assistant", "content": "ok"},
+                    "finish_reason": "stop"
+                }],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12}
+            })),
+        )
+            .into_response();
+    }
     if body["stream"].as_bool() == Some(true) {
         if body["messages"][0]["content"] == "stream-error" {
             let events = [
@@ -3054,5 +3076,47 @@ async fn advisor_route_redo_fail_open_and_stats_projection() -> TestResult {
     let stats = send(&app, "GET", "/v1/stats", None).await?.json()?;
     assert_eq!(gate_count(&stats, &["reviews", "redo", "total"]), 0);
     assert_eq!(gate_count(&stats, &["discarded", "turns"]), 0);
+    Ok(())
+}
+/// Upstream response headers ride through to the client, minus reserved hop-by-hop
+/// headers and Switchyard's own namespace — and a header this server writes always
+/// beats an upstream echo of the same name.
+#[tokio::test]
+async fn upstream_headers_forward_but_switchyard_writes_win() -> TestResult {
+    let (_upstream, app) = test_app(&[(ROUTE_MODEL, &["model/a"])]).await?;
+    let body = json!({
+        "model": ROUTE_MODEL,
+        "messages": [{"role": "user", "content": "upstream-headers"}]
+    });
+    let response = send(&app, "POST", "/v1/chat/completions", Some(body)).await?;
+    assert_eq!(response.status, StatusCode::OK);
+
+    // Observability headers survive the proxy hop.
+    assert_eq!(
+        response
+            .headers
+            .get("x-upstream-trace")
+            .and_then(|value| value.to_str().ok()),
+        Some("trace-123")
+    );
+    assert_eq!(
+        response
+            .headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some("req-42")
+    );
+
+    // Switchyard's own namespace never forwards from upstream.
+    assert!(!response.headers.contains_key("x-switchyard-session-id"));
+
+    // …and Switchyard's routing write beats the upstream echo.
+    assert_eq!(
+        response
+            .headers
+            .get("x-model-router-selected-model")
+            .and_then(|value| value.to_str().ok()),
+        Some("model/a")
+    );
     Ok(())
 }

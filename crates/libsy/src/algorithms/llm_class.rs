@@ -1061,6 +1061,7 @@ mod tests {
                     Ok(Response {
                         llm_response: LlmResponse::Agg(text_response(None, completion)),
                         metadata: request.metadata,
+                        upstream_headers: http::HeaderMap::new(),
                     })
                 }
             }
@@ -1079,6 +1080,7 @@ mod tests {
             Ok(Response {
                 llm_response: LlmResponse::Agg(text_response(None, format!("answer from {model}"))),
                 metadata: request.metadata,
+                upstream_headers: http::HeaderMap::new(),
             })
         }
     }
@@ -1438,7 +1440,6 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
-        upstream_headers: http::HeaderMap::new(),
         };
         Ok(judge
             .build_request(&State::default(), &request)
@@ -1609,7 +1610,6 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
-        upstream_headers: http::HeaderMap::new(),
         };
         let judge_request = judge.build_request(&State::default(), &request);
 
@@ -1775,6 +1775,7 @@ mod tests {
                 Ok(Response {
                     llm_response: LlmResponse::Agg(text_response(None, queue.take())),
                     metadata: request.metadata,
+                    upstream_headers: http::HeaderMap::new(),
                 })
             }
         }
@@ -1792,6 +1793,7 @@ mod tests {
                 Err(error),
             ]))),
             metadata: None,
+            upstream_headers: http::HeaderMap::new(),
         }
     }
 

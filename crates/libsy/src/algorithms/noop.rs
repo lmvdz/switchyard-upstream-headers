@@ -66,7 +66,6 @@ mod tests {
             },
             raw_request: None,
             metadata: None,
-        upstream_headers: http::HeaderMap::new(),
         };
 
         // `Noop` synthesizes its own response and never offloads a call, so `echo` is

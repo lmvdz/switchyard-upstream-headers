@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use opentelemetry::{KeyValue, global};
-use http::HeaderMap;
 use switchyard_protocol::{LlmResponse, LlmResponseChunk, Response, Usage};
 
 use crate::SharedRoutingLog;
@@ -26,7 +25,7 @@ pub(crate) fn observe(
     let Response {
         llm_response,
         metadata,
-        ..
+        upstream_headers,
     } = response;
     let model = model.to_string();
 
@@ -80,7 +79,7 @@ pub(crate) fn observe(
     Response {
         llm_response,
         metadata,
-        upstream_headers: HeaderMap::new(),
+        upstream_headers,
     }
 }
 
